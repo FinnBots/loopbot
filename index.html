@@ -1500,6 +1500,11 @@ function next(s){ if (s.phase==='play' && s.beat==='clear'){ s.beatT=0; return {
 
 /* ---- LEVEL END: a solved level goes on; the clock ends the run ---- */
 function levelBonus(level, freeSlots, secs){ return LEVEL_PTS*(level+1) + SLOT_PTS*freeSlots + secs; }
+/* THE SECOND TRY (26 Dec 2026), free play only: one slip on the first two levels used to end the whole run. Once a run it now gives
+   the level back: out of time = more time, lost = the same level again. s.easy is set only by a free run. */
+const REDO_MS = 2800;
+function spare(s){ if (!s.easy || s.again || s.level>1) return false; s.again=true; return true; }
+function moreTime(s){ if (!spare(s)) return false; s.levelLeft=STAGES[s.level].ms; say(s, 'TIME! Bot 2969 found you some more', 4500); return true; }
 function endLevel(s, solved, why){
   let bonus=0, secs=0; const free=s.lv.slots.main+s.lv.slots.f1-used(s);
   if (solved){ secs=Math.floor(s.levelLeft/1000); bonus=levelBonus(s.level, free, secs); s.score+=bonus; s.levels++; }
@@ -1522,7 +1527,7 @@ function stepGame(s, dtMs){
     return ev;
   }
   s.levelLeft -= dtMs;
-  if (s.levelLeft<=0){ s.levelLeft=0; endLevel(s, false, 'time'); ev.levelEnd=true; return ev; }
+  if (s.levelLeft<=0 && !moreTime(s)){ s.levelLeft=0; endLevel(s, false, 'time'); ev.levelEnd=true; return ev; }
   if (s.mode==='exec'){
     s.stepT -= dtMs;
     while (s.mode==='exec' && s.stepT<=0){ s.stepT += STEP_MS;
@@ -1548,7 +1553,8 @@ if(!HEADLESS){
   const SS=2; cv.width=RUN.w*SS; cv.height=RUN.h*SS; ctx.setTransform(SS,0,0,SS,0,0);
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* EVERY fresh run is dealt from today's seed (the seed layer is in <head>) */
-  function freshRun(){ try{ if(window.FB_SEED) window.FB_SEED.reseed(); }catch(e){} return newRun(); }
+  /* a free run is marked easy (26 Dec 2026): only it gets the kinder start. A paid run, and a restart in the middle of one, never does */
+  function freshRun(paid){ try{ if(window.FB_SEED) window.FB_SEED.reseed(); }catch(e){} const r=newRun(); if(!paid && !document.body.classList.contains('mode-paid')) r.easy=true; return r; }
   let s=freshRun(), active=true, prevPhase='play';
   /* a child's first program is GUIDED (the next useful button glows); F1 gets its own NEW card the first time; lamps sparkle */
   let f1Seen=false, litFx={}, lastEx=null, lastLitN=0;
@@ -1787,8 +1793,8 @@ if(!HEADLESS){
   if (ub) ub.addEventListener('click', ()=>{ if (inBeatNow()){ next(s); return; } if (f1Intro()){ f1Seen=true; return; } if (live()) unput(s); });
 
   // ---- engine contract (Paid layer arms/observes a run) ----
-  function startRun(){ s=freshRun(); active=true; prevPhase='play'; rulesO.classList.remove('show'); overO.classList.remove('show'); paidO.classList.remove('show'); }
-  function idleForPaid(){ s=freshRun(); active=false; }
+  function startRun(){ s=freshRun(true); active=true; prevPhase='play'; rulesO.classList.remove('show'); overO.classList.remove('show'); paidO.classList.remove('show'); }
+  function idleForPaid(){ s=freshRun(true); active=false; }
   function resumeFree(){ s=freshRun(); active=true; prevPhase='play'; overO.classList.remove('show'); }
   window.LOOPBOTEngine = { start:startRun, idle:idleForPaid, resumeFree:resumeFree, state:()=>s };
   function endRun(){ active=false; syncHUD();
