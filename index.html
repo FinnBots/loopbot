@@ -1667,7 +1667,8 @@ if(!HEADLESS){
     if (s.dealt && s.beat===''){ const low=s.levelLeft<30000; ctx.fillStyle=low?'#ff7a6b':'#fff'; ctx.font='30px '+PX; ctx.fillText(mmss(s.levelLeft), RUN.w/2, 40); }
   }
   /* the board: floor tiles, dark lamps (blue) and lit ones (gold), and Bot 2969 with an arrow for where he faces */
-  function geom(){ const lv=s.lv, cs=Math.floor(Math.min(BOARD.w/GRID_W, BOARD.h/GRID_H)); const ox=BOARD.x+(BOARD.w-cs*lv.cols)/2, oy=BOARD.y+(BOARD.h-cs*lv.rows)/2; return { cs, ox, oy }; }
+  function geom(){ const lv=s.lv, cs=Math.floor(Math.min((BOARD.w-24)/lv.cols, (BOARD.h-24)/lv.rows, 124));   /* tiles grow to fill the box (29 Dec 2026: the first level was a tiny path in an empty board) */
+    const ox=BOARD.x+(BOARD.w-cs*lv.cols)/2, oy=BOARD.y+(BOARD.h-cs*lv.rows)/2; return { cs, ox, oy }; }
   function drawBoard(){ const lv=s.lv, G=geom(), lit=s.ex ? s.ex.lit : (s.beat==='clear' && s.results.length && s.results[s.results.length-1].solved ? lv.targets.map(t=>key(t[0],t[1])) : []);
     ctx.fillStyle='#0f1a24'; rr(BOARD.x,BOARD.y,BOARD.w,BOARD.h,16); ctx.fill();
     for (const k of lv.floor){ const [x,y]=k.split(',').map(Number), px=G.ox+x*G.cs, py=G.oy+y*G.cs;
